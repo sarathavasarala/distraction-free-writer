@@ -1,6 +1,6 @@
 import React from 'react';
 import { calculateStats } from '../utils/stats';
-import { Check } from 'lucide-react';
+import { Check, Clock3, AlertCircle } from 'lucide-react';
 
 export default function FooterStats({
   content,
@@ -8,12 +8,23 @@ export default function FooterStats({
   saveStatus,
 }) {
   const stats = calculateStats(content);
+  const isSaving = saveStatus === 'Saving...';
+  const isWarning = saveStatus === 'Browser save only';
+
+  const renderSaveIcon = () => {
+    if (isSaving) return <Clock3 size={12} className="save-icon" />;
+    if (isWarning) return <AlertCircle size={12} className="save-icon" />;
+    return <Check size={12} className="save-icon" />;
+  };
 
   return (
     <footer className={`footer-stats ${isChromeHidden ? 'footer-dimmed' : ''}`}>
       <div className="stats-left">
-        <span className="save-indicator" title={saveStatus || 'Saved in browser'}>
-          <Check size={12} className="save-icon" />
+        <span
+          className={`save-indicator${isWarning ? ' warning' : ''}`}
+          title={saveStatus || 'Saved in browser'}
+        >
+          {renderSaveIcon()}
           <span>{saveStatus || 'Saved'}</span>
         </span>
       </div>

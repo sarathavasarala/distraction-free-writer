@@ -148,10 +148,10 @@ export async function getBackupStatus() {
   return permission === 'granted' ? 'connected' : 'permission-needed';
 }
 
-export async function connectBackupFile(documents, activeDocId) {
+export async function connectBackupFile(documents, activeDocId, { forceNewPicker = false } = {}) {
   if (!supportsFileBackups()) return 'unsupported';
 
-  let handle = await getBackupFileHandle();
+  let handle = forceNewPicker ? null : await getBackupFileHandle();
   if (handle) {
     const permission = await handle.requestPermission({ mode: 'readwrite' });
     if (permission !== 'granted') handle = null;

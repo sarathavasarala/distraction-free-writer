@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import HeaderToolbar from './components/HeaderToolbar';
 import FooterStats from './components/FooterStats';
 import Editor from './components/Editor';
@@ -22,6 +22,14 @@ import {
   DEFAULT_SETTINGS
 } from './utils/storage';
 
+let lastDocTimestamp = 0;
+
+function createDocId() {
+  const now = Date.now();
+  lastDocTimestamp = now > lastDocTimestamp ? now : lastDocTimestamp + 1;
+  return `doc-${lastDocTimestamp}`;
+}
+
 export default function App() {
   const [documents, setDocuments] = useState(loadDocuments);
   const [activeDocId, setActiveDocId] = useState(loadActiveDocId);
@@ -33,7 +41,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [syntaxOpen, setSyntaxOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(() => Boolean(window.document.fullscreenElement));
   const [isChromeVisible, setIsChromeVisible] = useState(true);
   const [saveStatus, setSaveStatus] = useState('Saved in browser');
   const [backupStatus, setBackupStatus] = useState('checking');
@@ -46,6 +54,9 @@ export default function App() {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
+
+  const activeDocRef = useRef(activeDoc);
+  activeDocRef.current = activeDoc;
 
   // Sync theme attribute to <html> element
   useEffect(() => {
@@ -79,6 +90,13 @@ export default function App() {
     });
     setSidebarOpen(true);
   }, []);
+
+  // Keep activeDocId pointed at an existing document
+  useEffect(() => {
+    if (documents.length > 0 && !documents.some((doc) => doc.id === activeDocId)) {
+      setActiveDocId(documents[0].id);
+    }
+  }, [documents, activeDocId]);
 
   // Persist active document ID
   useEffect(() => {
@@ -125,26 +143,34 @@ export default function App() {
     }
   }, [settings.pinChrome]);
 
-  // Update content of active document
-  const handleUpdateContent = (newContent) => {
-    const updated = documents.map((doc) => {
-      if (doc.id === activeDoc.id) {
-        return {
-          ...doc,
-          content: newContent,
-          updatedAt: new Date().toISOString(),
-        };
-      }
-      return doc;
+  const updateActiveDoc = useCallback((patch) => {
+    setDocuments((prev) => {
+      const targetId = activeDocRef.current.id;
+      const resolvedId = (prev.find((d) => d.id === targetId) || prev[0])?.id ?? targetId;
+      const updated = prev.map((doc) => {
+        if (doc.id === resolvedId) {
+          return {
+            ...doc,
+            ...patch,
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        return doc;
+      });
+      saveDocuments(updated);
+      return updated;
     });
+  }, []);
 
-    setDocuments(updated);
-    saveDocuments(updated);
-  };
+  // Update content of active document
+  const handleUpdateContent = useCallback(
+    (newContent) => updateActiveDoc({ content: newContent }),
+    [updateActiveDoc]
+  );
 
-  const handleConnectBackup = async () => {
+  const handleConnectBackup = async ({ forceNewPicker = false } = {}) => {
     try {
-      const nextStatus = await connectBackupFile(documents, activeDocId);
+      const nextStatus = await connectBackupFile(documents, activeDocId, { forceNewPicker });
       setBackupStatus(nextStatus);
       if (nextStatus === 'connected') setSaveStatus('Saved + backed up');
     } catch (error) {
@@ -176,90 +202,83 @@ export default function App() {
   };
 
   // Update document title
-  const handleUpdateTitle = (newTitle) => {
-    const updated = documents.map((doc) => {
-      if (doc.id === activeDoc.id) {
-        return {
-          ...doc,
-          title: newTitle,
-          updatedAt: new Date().toISOString(),
-        };
-      }
-      return doc;
+  const handleUpdateTitle = useCallback(
+    (newTitle) => updateActiveDoc({ title: newTitle }),
+    [updateActiveDoc]
+  );
+
+  const prependNewDoc = useCallback((title, content) => {
+    const now = new Date().toISOString();
+    const newDoc = {
+      id: createDocId(),
+      title,
+      content,
+      createdAt: now,
+      updatedAt: now,
+    };
+    setDocuments((prev) => {
+      const updated = [newDoc, ...prev];
+      saveDocuments(updated);
+      return updated;
     });
-    setDocuments(updated);
-    saveDocuments(updated);
-  };
+    setActiveDocId(newDoc.id);
+  }, []);
 
   // Create new document
-  const handleCreateDoc = () => {
-    const newDoc = {
-      id: `doc-${Date.now()}`,
-      title: 'Untitled Document',
-      content: '',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    const updated = [newDoc, ...documents];
-    setDocuments(updated);
-    saveDocuments(updated);
-    setActiveDocId(newDoc.id);
-  };
+  const handleCreateDoc = useCallback(() => {
+    prependNewDoc('Untitled Document', '');
+  }, [prependNewDoc]);
 
   // Delete document
-  const handleDeleteDoc = (id) => {
-    if (documents.length <= 1) {
-      // Keep at least one empty doc
-      const freshDoc = {
-        id: `doc-${Date.now()}`,
-        title: 'Untitled',
-        content: '',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      setDocuments([freshDoc]);
-      saveDocuments([freshDoc]);
-      setActiveDocId(freshDoc.id);
-      return;
-    }
+  const handleDeleteDoc = useCallback((id) => {
+    const now = new Date().toISOString();
+    const freshDoc = {
+      id: createDocId(),
+      title: 'Untitled',
+      content: '',
+      createdAt: now,
+      updatedAt: now,
+    };
 
-    const updated = documents.filter((d) => d.id !== id);
-    setDocuments(updated);
-    saveDocuments(updated);
-
-    if (activeDocId === id) {
-      setActiveDocId(updated[0].id);
-    }
-  };
+    setDocuments((prev) => {
+      const remaining = prev.filter((d) => d.id !== id);
+      const updated = remaining.length > 0 ? remaining : [freshDoc];
+      saveDocuments(updated);
+      return updated;
+    });
+  }, []);
 
   // Import document
-  const handleImportDoc = ({ title, content }) => {
-    const newDoc = {
-      id: `doc-${Date.now()}`,
-      title: title || 'Imported Document',
-      content: content || '',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    const updated = [newDoc, ...documents];
-    setDocuments(updated);
-    saveDocuments(updated);
-    setActiveDocId(newDoc.id);
+  const handleImportDoc = useCallback(({ title, content }) => {
+    prependNewDoc(title || 'Imported Document', content || '');
     if (!settings.sidebarPinned) {
       setSidebarVisible(false);
     }
-  };
+  }, [prependNewDoc, settings.sidebarPinned, setSidebarVisible]);
+
+  // Sync fullscreen state with native browser/OS fullscreen events
+  useEffect(() => {
+    const syncFullscreen = () => {
+      setIsFullscreen(Boolean(window.document.fullscreenElement));
+    };
+
+    syncFullscreen();
+    window.document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => window.document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
 
   // Fullscreen toggle
-  const handleToggleFullscreen = () => {
+  const handleToggleFullscreen = useCallback(() => {
+    const syncFullscreen = () => {
+      setIsFullscreen(Boolean(window.document.fullscreenElement));
+    };
+
     if (!window.document.fullscreenElement) {
-      window.document.documentElement.requestFullscreen().catch(() => {});
-      setIsFullscreen(true);
+      window.document.documentElement.requestFullscreen().then(syncFullscreen).catch(syncFullscreen);
     } else {
-      window.document.exitFullscreen().catch(() => {});
-      setIsFullscreen(false);
+      window.document.exitFullscreen().then(syncFullscreen).catch(syncFullscreen);
     }
-  };
+  }, []);
 
   // Global Keyboard Shortcuts
   useEffect(() => {
@@ -310,7 +329,17 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [settings.focusMode, settings.sidebarPinned, settingsOpen, syntaxOpen, historyOpen, sidebarOpen, setSidebarVisible, handleToggleSidebar]);
+  }, [
+    settings.focusMode,
+    settings.sidebarPinned,
+    settingsOpen,
+    syntaxOpen,
+    historyOpen,
+    sidebarOpen,
+    setSidebarVisible,
+    handleToggleSidebar,
+    handleCreateDoc,
+  ]);
 
   const isChromeHidden = !settings.pinChrome && !isChromeVisible;
   const isSidebarDocked = Boolean(settings.sidebarPinned && sidebarOpen);

@@ -1,62 +1,138 @@
 import nlp from 'compromise';
 
 // Common English filler words, clichés, and weak phrases
-const FILLER_AND_WEAK_WORDS = new Set([
+const FILLER_AND_WEAK_WORDS = [
   'very', 'really', 'literally', 'basically', 'actually', 'totally',
   'absolutely', 'simply', 'just', 'essentially', 'obviously',
   'kind of', 'sort of', 'in order to', 'due to the fact that',
   'at the end of the day', 'for all intents and purposes',
   'needless to say', 'it goes without saying', 'at this point in time',
   'first and foremost', 'each and every', 'as a matter of fact'
-]);
+];
+
+// Sort longest-first so multi-word phrases win over any shorter overlap.
+const FILLER_REGEX = new RegExp(
+  `\\b(${[...FILLER_AND_WEAK_WORDS]
+    .sort((a, b) => b.length - a.length)
+    .map((phrase) => phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'))
+    .join('|')})\\b`,
+  'gi'
+);
 
 /**
- * Analyzes text and returns structured tokens with POS tags and style alerts.
- * Uses Compromise NLP for accurate linguistic tagging.
+ * Finds all single-word and multi-word filler/cliché character spans in text.
+ */
+function findFillerSpans(text) {
+  const spans = [];
+  if (!text) return spans;
+
+  FILLER_REGEX.lastIndex = 0;
+  let match;
+  while ((match = FILLER_REGEX.exec(text)) !== null) {
+    spans.push({
+      from: match.index,
+      to: match.index + match[0].length,
+      text: match[0],
+    });
+  }
+  return spans;
+}
+
+/**
+ * Determines the active POS highlight category for a Compromise term.
+ */
+function classifyTermPos(tags, activePosFilters) {
+  if (activePosFilters.nouns && (tags.includes('Noun') || tags.includes('ProperNoun') || tags.includes('Singular') || tags.includes('Plural'))) {
+    return 'noun';
+  }
+  if (activePosFilters.verbs && (tags.includes('Verb') || tags.includes('Auxiliary') || tags.includes('Modal') || tags.includes('Infinitive') || tags.includes('PastTense') || tags.includes('PresentTense'))) {
+    return 'verb';
+  }
+  if (activePosFilters.adjectives && (tags.includes('Adjective') || tags.includes('Comparable'))) {
+    return 'adj';
+  }
+  if (activePosFilters.adverbs && tags.includes('Adverb')) {
+    return 'adv';
+  }
+  if (activePosFilters.conjunctions && (tags.includes('Conjunction') || tags.includes('Preposition'))) {
+    return 'conj';
+  }
+  return null;
+}
+
+/**
+ * Analyzes text and returns structured tokens with POS tags, style alerts, and offsets.
+ * Uses Compromise NLP for linguistic tagging and unified filler/cliché matching.
  */
 export function analyzeSyntax(text, activePosFilters = {}) {
   if (!text || text.trim() === '') return [];
 
-  // Parse text with compromise
   const doc = nlp(text);
   const json = doc.json({ terms: true });
-  
+  const fillerSpans = activePosFilters.cliches ? findFillerSpans(text) : [];
+
   const tokens = [];
-  
-  // Track matched terms
+  let cursor = 0;
+  let fillerIndex = 0;
+  let lastEmittedTo = -1;
+
   for (const sentence of json) {
     if (!sentence.terms) continue;
-    
+
     for (const term of sentence.terms) {
       const rawText = term.text || '';
       const pre = term.pre || '';
       const post = term.post || '';
       const tags = term.tags || [];
-      const lower = rawText.toLowerCase().trim();
 
-      let posType = null;
-
-      // Check Clichés & Weak words first if active
-      if (activePosFilters.cliches && FILLER_AND_WEAK_WORDS.has(lower)) {
-        posType = 'cliche';
-      } else if (activePosFilters.nouns && (tags.includes('Noun') || tags.includes('ProperNoun') || tags.includes('Singular') || tags.includes('Plural'))) {
-        posType = 'noun';
-      } else if (activePosFilters.verbs && (tags.includes('Verb') || tags.includes('Auxiliary') || tags.includes('Modal') || tags.includes('Infinitive') || tags.includes('PastTense') || tags.includes('PresentTense'))) {
-        posType = 'verb';
-      } else if (activePosFilters.adjectives && (tags.includes('Adjective') || tags.includes('Comparable'))) {
-        posType = 'adj';
-      } else if (activePosFilters.adverbs && (tags.includes('Adverb'))) {
-        posType = 'adv';
-      } else if (activePosFilters.conjunctions && (tags.includes('Conjunction') || tags.includes('Preposition'))) {
-        posType = 'conj';
+      if (!rawText) {
+        cursor += pre.length + post.length;
+        continue;
       }
 
-      tokens.push({
-        pre,
-        text: rawText,
-        post,
-        posType,
-      });
+      let from = cursor + pre.length;
+      if (!text.startsWith(rawText, from)) {
+        const found = text.indexOf(rawText, cursor);
+        if (found === -1) {
+          cursor += pre.length + rawText.length + post.length;
+          continue;
+        }
+        from = found;
+      }
+      const to = from + rawText.length;
+      cursor = to + post.length;
+
+      // Flush any filler spans that strictly precede this term
+      while (fillerIndex < fillerSpans.length && fillerSpans[fillerIndex].to <= from) {
+        const span = fillerSpans[fillerIndex++];
+        if (span.from >= lastEmittedTo) {
+          tokens.push({ pre: '', text: span.text, post: '', posType: 'cliche', from: span.from, to: span.to });
+          lastEmittedTo = span.to;
+        }
+      }
+
+      // Skip terms already covered by a previously emitted multi-word cliché span
+      if (from < lastEmittedTo) continue;
+
+      // Check if this term starts or overlaps the next filler/cliché span
+      if (fillerIndex < fillerSpans.length && from < fillerSpans[fillerIndex].to && to > fillerSpans[fillerIndex].from) {
+        const span = fillerSpans[fillerIndex++];
+        tokens.push({ pre, text: span.text, post: '', posType: 'cliche', from: span.from, to: span.to });
+        lastEmittedTo = span.to;
+        continue;
+      }
+
+      const posType = classifyTermPos(tags, activePosFilters);
+      tokens.push({ pre, text: rawText, post, posType, from, to });
+      lastEmittedTo = to;
+    }
+  }
+
+  while (fillerIndex < fillerSpans.length) {
+    const span = fillerSpans[fillerIndex++];
+    if (span.from >= lastEmittedTo) {
+      tokens.push({ pre: '', text: span.text, post: '', posType: 'cliche', from: span.from, to: span.to });
+      lastEmittedTo = span.to;
     }
   }
 
@@ -68,7 +144,7 @@ export function analyzeSyntax(text, activePosFilters = {}) {
  */
 export function getPosStats(text) {
   if (!text || !text.trim()) {
-    return { nouns: 0, verbs: 0, adjectives: 0, adverbs: 0, cliches: 0 };
+    return { nouns: 0, verbs: 0, adjectives: 0, adverbs: 0, conjunctions: 0, cliches: 0 };
   }
 
   const doc = nlp(text);
@@ -76,16 +152,8 @@ export function getPosStats(text) {
   const verbs = doc.verbs().length;
   const adjectives = doc.adjectives().length;
   const adverbs = doc.adverbs().length;
+  const conjunctions = doc.match('(#Conjunction|#Preposition)').length;
+  const cliches = findFillerSpans(text).length;
 
-  let cliches = 0;
-  const lowerText = text.toLowerCase();
-  for (const phrase of FILLER_AND_WEAK_WORDS) {
-    if (phrase.includes(' ')) {
-      const regex = new RegExp(`\\b${phrase}\\b`, 'gi');
-      const matches = lowerText.match(regex);
-      if (matches) cliches += matches.length;
-    }
-  }
-
-  return { nouns, verbs, adjectives, adverbs, cliches };
+  return { nouns, verbs, adjectives, adverbs, conjunctions, cliches };
 }

@@ -116,7 +116,8 @@ html, body, #root {
 .electron .top-toolbar input,
 .electron .doc-title-display,
 .electron .doc-title-input,
-.electron .dropdown-menu {
+.electron .dropdown-menu,
+.electron .chrome-reveal-zone {
   -webkit-app-region: no-drag;
 }
 
@@ -583,6 +584,14 @@ html, body, #root {
 
 .save-icon {
   color: var(--accent-color);
+}
+
+.save-indicator.warning {
+  color: var(--pos-adv, #d97706);
+}
+
+.save-indicator.warning .save-icon {
+  color: var(--pos-adv, #d97706);
 }
 
 /* Sidebar Drawer & Docked Mode */
@@ -1356,9 +1365,24 @@ kbd {
 
 /* Print Styles */
 @media print {
+  html,
+  body,
+  #root,
+  .app-container,
+  .main-writing-area,
+  .editor-viewport,
+  .editor-paper,
+  .cm-editor,
+  .cm-scroller {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
   .top-toolbar,
+  .chrome-reveal-zone,
   .footer-stats,
   .sidebar-container,
+  .sidebar-scrim,
   .modal-backdrop {
     display: none !important;
   }
@@ -1366,6 +1390,10 @@ kbd {
   .editor-paper {
     padding: 0 !important;
     max-width: 100% !important;
+  }
+
+  .cm-scroller {
+    padding: 0 !important;
   }
 
   .cm-content {

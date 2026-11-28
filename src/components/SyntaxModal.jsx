@@ -115,16 +115,16 @@ export default function SyntaxModal({
               <div className="pos-count">{stats.adverbs}</div>
             </div>
 
-            {/* Conjunctions */}
+            {/* Conjunctions & Prepositions */}
             <div 
               className={`pos-card pos-card-conj ${syntaxHighlight.conjunctions && syntaxHighlight.enabled ? 'active' : ''}`}
               onClick={() => toggleTag('conjunctions')}
             >
               <div className="pos-card-header">
                 <span className="pos-indicator pos-conj-dot" />
-                <span className="pos-name">Conjunctions</span>
+                <span className="pos-name">Conj. &amp; Prep.</span>
               </div>
-              <div className="pos-count">Prepositions</div>
+              <div className="pos-count">{stats.conjunctions ?? 0}</div>
             </div>
 
             {/* Clichés & Fillers */}

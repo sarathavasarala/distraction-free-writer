@@ -66,7 +66,7 @@ export default function HeaderToolbar({
   };
 
   const cycleTheme = () => {
-    const themes = ['day', 'sepia', 'night'];
+    const themes = ['day', 'sepia', 'night', 'pure-black'];
     const currentIdx = themes.indexOf(settings.theme);
     const nextTheme = themes[(currentIdx + 1) % themes.length];
     onUpdateSettings({ ...settings, theme: nextTheme });

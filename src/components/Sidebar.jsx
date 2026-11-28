@@ -92,7 +92,7 @@ export default function Sidebar({
             <button 
               className="btn-icon" 
               onClick={onCreateDoc} 
-              title="New Document (⌘N)"
+              title="New Document (⌘⇧N)"
               aria-label="New Document"
             >
               <Plus size={18} />

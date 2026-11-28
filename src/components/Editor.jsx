@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { EditorState } from '@codemirror/state';
+import { EditorState, Transaction } from '@codemirror/state';
 import { EditorView, keymap, placeholder as cmPlaceholder } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
@@ -8,6 +8,7 @@ import {
   themeCompartment,
   focusCompartment,
   syntaxCompartment,
+  historyCompartment,
   createEditorTheme,
   createFocusPlugin,
   createSyntaxPlugin
@@ -22,6 +23,7 @@ export default function Editor({
   const containerRef = useRef(null);
   const viewRef = useRef(null);
   const isInternalUpdate = useRef(false);
+  const prevDocIdRef = useRef(document?.id);
   const settingsRef = useRef(settings);
   const onActivityRef = useRef(onActivity);
   const onUpdateContentRef = useRef(onUpdateContent);
@@ -70,6 +72,7 @@ export default function Editor({
 
       // Keep typed text and keyboard navigation centered without moving a clicked passage.
       if (
+        !isInternalUpdate.current &&
         settingsRef.current.typewriterMode &&
         (update.docChanged || (update.selectionSet && !isPointerSelection))
       ) {
@@ -83,7 +86,7 @@ export default function Editor({
     const startState = EditorState.create({
       doc: document?.content || '',
       extensions: [
-        history(),
+        historyCompartment.of(history()),
         markdown(),
         keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
         cmPlaceholder('Start typing...'),
@@ -113,20 +116,48 @@ export default function Editor({
     soundManager.setSoundType(settings.soundEffect);
   }, [settings.soundEffect]);
 
-  // Sync external document content changes (e.g. switching docs in sidebar)
+  // Sync external document content changes (switching docs, restoring versions/backups)
   useEffect(() => {
     if (!viewRef.current) return;
+
+    const docIdChanged = prevDocIdRef.current !== document?.id;
+    prevDocIdRef.current = document?.id;
+
     const currentDoc = viewRef.current.state.doc.toString();
     const targetDoc = document?.content || '';
 
-    if (currentDoc !== targetDoc) {
-      isInternalUpdate.current = true;
+    if (!docIdChanged && currentDoc === targetDoc) return;
+
+    isInternalUpdate.current = true;
+    try {
+      if (currentDoc !== targetDoc) {
+        viewRef.current.dispatch({
+          changes: { from: 0, to: currentDoc.length, insert: targetDoc },
+          ...(docIdChanged ? { selection: { anchor: 0 } } : {}),
+          annotations: Transaction.addToHistory.of(false),
+        });
+      } else if (docIdChanged) {
+        viewRef.current.dispatch({
+          selection: { anchor: 0 },
+          annotations: Transaction.addToHistory.of(false),
+        });
+      }
+
+      // Reset undo/redo history so each document or restored state starts clean
       viewRef.current.dispatch({
-        changes: { from: 0, to: currentDoc.length, insert: targetDoc }
+        effects: historyCompartment.reconfigure([]),
       });
+      viewRef.current.dispatch({
+        effects: historyCompartment.reconfigure(history()),
+      });
+
+      if (docIdChanged) {
+        viewRef.current.scrollDOM.scrollTop = 0;
+      }
+    } finally {
       isInternalUpdate.current = false;
     }
-  }, [document?.id]);
+  }, [document?.id, document?.content]);
 
   // Dynamically update theme and font size in CodeMirror
   useEffect(() => {

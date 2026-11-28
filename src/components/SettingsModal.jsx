@@ -224,7 +224,7 @@ export default function SettingsModal({
               </div>
               <button
                 className="btn-secondary"
-                onClick={onConnectBackup}
+                onClick={() => onConnectBackup({ forceNewPicker: backupStatus === 'connected' })}
                 disabled={backupStatus === 'unsupported'}
               >
                 <HardDrive size={14} />
