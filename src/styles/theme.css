@@ -1,0 +1,116 @@
+:root {
+  /* Day Theme (Default) */
+  --bg-primary: #fcfcfc;
+  --bg-secondary: #f4f4f4;
+  --bg-surface: #ffffff;
+  --bg-hover: #ebebeb;
+  --border-color: #e5e5e5;
+  --text-primary: #181818;
+  --text-secondary: #6e6e73;
+  --text-muted: #a1a1a6;
+  --text-dimmed: rgba(24, 24, 24, 0.22);
+  --accent-color: #007aff;
+  --accent-hover: #0062cc;
+  --accent-light: rgba(0, 122, 255, 0.1);
+  --caret-color: #0091ff;
+  --selection-bg: rgba(0, 145, 255, 0.2);
+
+  /* Syntax Highlighting Colors (Day) */
+  --pos-noun: #1e40af;
+  --pos-verb: #15803d;
+  --pos-adj: #7e22ce;
+  --pos-adv: #b45309;
+  --pos-conj: #0e7490;
+  --pos-cliche: #be123c;
+  --pos-cliche-bg: rgba(244, 63, 94, 0.12);
+
+  /* Layout */
+  --content-max-width: 680px;
+  --font-size: 19px;
+  --line-height: 1.75;
+  --sidebar-width: 280px;
+  --topbar-height: 52px;
+  --bottombar-height: 40px;
+
+  /* Font Families */
+  --font-ia-quattro: 'iA Writer Quattro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-ia-duo: 'iA Writer Duo', 'SF Mono', Menlo, Consolas, monospace;
+  --font-ia-mono: 'iA Writer Mono', 'JetBrains Mono', 'IBM Plex Mono', Menlo, Consolas, monospace;
+  --font-serif: 'Newsreader', Georgia, Cambria, serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+[data-theme='sepia'] {
+  --bg-primary: #f5efe6;
+  --bg-secondary: #eae2d5;
+  --bg-surface: #faf6f0;
+  --bg-hover: #dfd5c5;
+  --border-color: #dfd6c6;
+  --text-primary: #2d241e;
+  --text-secondary: #746457;
+  --text-muted: #a09083;
+  --text-dimmed: rgba(45, 36, 30, 0.22);
+  --accent-color: #b45309;
+  --accent-hover: #92400e;
+  --accent-light: rgba(180, 83, 9, 0.12);
+  --caret-color: #d97706;
+  --selection-bg: rgba(217, 119, 6, 0.22);
+
+  --pos-noun: #1d4ed8;
+  --pos-verb: #15803d;
+  --pos-adj: #6b21a8;
+  --pos-adv: #c2410c;
+  --pos-conj: #0f766e;
+  --pos-cliche: #be123c;
+  --pos-cliche-bg: rgba(190, 18, 60, 0.12);
+}
+
+[data-theme='night'] {
+  --bg-primary: #121212;
+  --bg-secondary: #1a1a1a;
+  --bg-surface: #222222;
+  --bg-hover: #2a2a2a;
+  --border-color: #262626;
+  --text-primary: #eaeaea;
+  --text-secondary: #909090;
+  --text-muted: #585858;
+  --text-dimmed: rgba(234, 234, 234, 0.2);
+  --accent-color: #0a84ff;
+  --accent-hover: #409cff;
+  --accent-light: rgba(10, 132, 255, 0.15);
+  --caret-color: #00a2ff;
+  --selection-bg: rgba(10, 132, 255, 0.3);
+
+  --pos-noun: #60a5fa;
+  --pos-verb: #4ade80;
+  --pos-adj: #c084fc;
+  --pos-adv: #fbbf24;
+  --pos-conj: #22d3ee;
+  --pos-cliche: #fb7185;
+  --pos-cliche-bg: rgba(251, 113, 133, 0.2);
+}
+
+[data-theme='pure-black'] {
+  --bg-primary: #000000;
+  --bg-secondary: #101010;
+  --bg-surface: #181818;
+  --bg-hover: #222222;
+  --border-color: #1f1f1f;
+  --text-primary: #f0f0f0;
+  --text-secondary: #888888;
+  --text-muted: #505050;
+  --text-dimmed: rgba(240, 240, 240, 0.18);
+  --accent-color: #0a84ff;
+  --accent-hover: #409cff;
+  --accent-light: rgba(10, 132, 255, 0.15);
+  --caret-color: #00a2ff;
+  --selection-bg: rgba(10, 132, 255, 0.35);
+
+  --pos-noun: #60a5fa;
+  --pos-verb: #4ade80;
+  --pos-adj: #c084fc;
+  --pos-adv: #fbbf24;
+  --pos-conj: #22d3ee;
+  --pos-cliche: #fb7185;
+  --pos-cliche-bg: rgba(251, 113, 133, 0.2);
+}
