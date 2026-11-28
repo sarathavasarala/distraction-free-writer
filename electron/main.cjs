@@ -32,6 +32,18 @@ function createWindow() {
 
   mainWindow.once('ready-to-show', () => mainWindow.show());
 
+  const syncFullscreenClass = (isFull) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.webContents
+      .executeJavaScript(
+        `document.documentElement.classList.toggle('electron-fullscreen', ${Boolean(isFull)})`
+      )
+      .catch(() => {});
+  };
+
+  mainWindow.on('enter-full-screen', () => syncFullscreenClass(true));
+  mainWindow.on('leave-full-screen', () => syncFullscreenClass(false));
+
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
     return { action: 'deny' };

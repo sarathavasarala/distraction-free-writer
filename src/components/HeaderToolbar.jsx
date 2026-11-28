@@ -25,6 +25,7 @@ export default function HeaderToolbar({
   document,
   onUpdateTitle,
   sidebarOpen,
+  isSidebarDocked,
   onToggleSidebar,
   settings,
   onUpdateSettings,
@@ -91,14 +92,16 @@ export default function HeaderToolbar({
     <header className={`top-toolbar ${isChromeHidden ? 'toolbar-dimmed' : ''}`}>
       {/* Left side: Sidebar toggle and Document title */}
       <div className="toolbar-section toolbar-left">
-        <button
-          className={`btn-icon ${sidebarOpen ? 'active' : ''}`}
-          onClick={onToggleSidebar}
-          title="Toggle Documents (⌘\)"
-          aria-label="Toggle Documents"
-        >
-          <PanelLeft size={17} />
-        </button>
+        {!isSidebarDocked && (
+          <button
+            className={`btn-icon ${sidebarOpen ? 'active' : ''}`}
+            onClick={onToggleSidebar}
+            title="Toggle Documents (⌘\)"
+            aria-label="Toggle Documents"
+          >
+            <PanelLeft size={17} />
+          </button>
+        )}
 
         <div className="doc-title-container">
           {isEditingTitle ? (

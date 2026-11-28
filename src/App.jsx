@@ -259,7 +259,9 @@ export default function App() {
   // Sync fullscreen state with native browser/OS fullscreen events
   useEffect(() => {
     const syncFullscreen = () => {
-      setIsFullscreen(Boolean(window.document.fullscreenElement));
+      const next = Boolean(window.document.fullscreenElement);
+      setIsFullscreen(next);
+      window.document.documentElement.classList.toggle('fullscreen', next);
     };
 
     syncFullscreen();
@@ -380,6 +382,7 @@ export default function App() {
           document={activeDoc}
           onUpdateTitle={handleUpdateTitle}
           sidebarOpen={sidebarOpen}
+          isSidebarDocked={isSidebarDocked}
           onToggleSidebar={handleToggleSidebar}
           settings={settings}
           onUpdateSettings={setSettings}

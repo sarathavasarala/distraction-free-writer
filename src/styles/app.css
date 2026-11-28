@@ -99,13 +99,37 @@ html, body, #root {
   padding-left: 88px;
 }
 
-.electron .app-container.sidebar-docked .top-toolbar {
+.electron .app-container.sidebar-docked .top-toolbar,
+.electron.fullscreen .top-toolbar,
+.electron.electron-fullscreen .top-toolbar {
   padding-left: 1.5rem;
 }
 
 .electron .sidebar-header {
   -webkit-app-region: drag;
-  padding-left: 80px;
+  padding: 0 0.65rem 0 78px;
+}
+
+.electron .sidebar-header .sidebar-brand {
+  letter-spacing: 0.08em;
+}
+
+.electron .sidebar-header .sidebar-count {
+  margin-left: 5px;
+}
+
+.electron .sidebar-header .sidebar-actions {
+  gap: 2px;
+}
+
+.electron .sidebar-header .btn-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.electron.fullscreen .sidebar-header,
+.electron.electron-fullscreen .sidebar-header {
+  padding: 0 1rem;
 }
 
 .electron .sidebar-header button {
