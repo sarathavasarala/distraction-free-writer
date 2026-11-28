@@ -51,6 +51,14 @@ Package an installable macOS app (`.dmg` + `.zip` in `release/`) with:
 npm run dist
 ```
 
+Every time the app is updated, rebuild the package (`npm run dist`) and reinstall it into `/Applications` so the user's Mac has the latest version (preserving `~/Library/Application Support/Distraction Free Writer`):
+
+```bash
+rm -rf "/Applications/Distraction Free Writer.app" && ditto "release/mac-arm64/Distraction Free Writer.app" "/Applications/Distraction Free Writer.app"
+```
+
+When pushing updates to `main`, also update the downloadable `.dmg` on the GitHub Release (e.g., `gh release upload v1.0.0 "release/Distraction Free Writer-1.0.0-arm64.dmg" --clobber`).
+
 The Electron shell lives in `electron/main.cjs`. In production it loads `dist/index.html` over `file://`, which is why Vite uses `base: './'`. The packaged app keeps `localStorage`, IndexedDB, and backup-file handles in its own Electron profile (`~/Library/Application Support/Distraction Free Writer`), separate from any browser profile. Verify storage and File System Access backup inside the packaged app, not just the browser.
 
 There is currently no automated test suite. For editor or storage work, use the smallest manual browser check that proves the real behavior, then run the production build.
@@ -177,4 +185,5 @@ For any editor or persistence change:
 5. Confirm save labels match the actual storage result.
 6. Confirm clicking earlier text does not jump, while typing still follows Typewriter mode.
 7. Run `npm run build`.
+8. Rebuild with `npm run dist`, replace `/Applications/Distraction Free Writer.app`, and update the GitHub Release `.dmg` if pushing to `main`.
 
