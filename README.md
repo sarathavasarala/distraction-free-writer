@@ -7,7 +7,7 @@ A simple, local-first Markdown writing app for macOS and the browser. No account
 ## What it does
 
 - **Quiet writing surface:** The top and bottom bars hide automatically when you start typing (`Esc` or the top edge brings them back, or you can pin them). Includes Focus mode (sentence/paragraph dimming), Typewriter mode (centered active line), and optional keystroke sounds.
-- **Pinnable documents sidebar:** Switch, search, or import `.md`/`.txt` drafts from the sidebar (`⌘\` / `Ctrl+\`). Pin it next to the editor when working across multiple files, or hide it anytime.
+- **Documents sidebar:** Open the sidebar (`⌘\` / `Ctrl+\` or the sidebar button) to switch, search, or open `.md` / `.txt` drafts beside the editor. Click it again whenever you want to close it.
 - **Saved on your device with backups:** Your writing saves automatically as you type, keeps recent snapshots in Version History in case you need to go back, and can mirror to a backup file on your computer. Export anytime to Markdown, plain text, HTML, or PDF.
 - **Themes, fonts & grammar check:** Four themes (Day, Sepia, Night, OLED Black), five fonts (iA Writer Quattro/Duo/Mono, Newsreader, Inter), and an optional part-of-speech / weak-phrase highlighter (`⌘⇧H`).
 

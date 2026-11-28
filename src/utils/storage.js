@@ -20,7 +20,6 @@ export const DEFAULT_SETTINGS = {
   focusMode: 'none', // 'none' | 'sentence' | 'paragraph'
   typewriterMode: true,
   pinChrome: false,
-  sidebarPinned: false,
   sidebarOpen: false,
   soundEffect: 'typewriter', // 'typewriter' | 'mechanical' | 'soft' | 'off'
   showLineNumbers: false,

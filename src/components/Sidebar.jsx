@@ -8,15 +8,12 @@ import {
   Download, 
   X,
   FilePlus2,
-  FolderOpen,
-  Pin
+  FolderOpen
 } from 'lucide-react';
 import { exportFile } from '../utils/storage';
 
 export default function Sidebar({
   isOpen,
-  isPinned,
-  onTogglePin,
   onClose,
   documents,
   activeDocId,
@@ -75,47 +72,34 @@ export default function Sidebar({
   };
 
   return (
-    <>
-      {/* Backdrop for unpinned overlay drawer */}
-      {isOpen && !isPinned && <div className="sidebar-scrim" onClick={onClose} />}
-
-      <aside
-        className={`sidebar-container ${isOpen ? 'open' : 'closed'} ${isPinned ? 'pinned' : ''}`}
-        aria-hidden={!isOpen}
-      >
-        <div className="sidebar-header">
-          <div className="sidebar-title-area">
-            <span className="sidebar-brand">WRITER</span>
-            <span className="sidebar-count">{documents.length}</span>
-          </div>
-          <div className="sidebar-actions">
-            <button 
-              className="btn-icon" 
-              onClick={onCreateDoc} 
-              title="New Document (⌘⇧N)"
-              aria-label="New Document"
-            >
-              <Plus size={18} />
-            </button>
-            <button
-              className={`btn-icon ${isPinned ? 'active' : ''}`}
-              onClick={onTogglePin}
-              title={isPinned ? 'Unpin sidebar (overlay mode)' : 'Pin sidebar (keep fixed)'}
-              aria-label={isPinned ? 'Unpin sidebar' : 'Pin sidebar'}
-              aria-pressed={isPinned}
-            >
-              <Pin size={15} />
-            </button>
-            <button 
-              className="btn-icon" 
-              onClick={onClose} 
-              title="Hide Sidebar (⌘\)"
-              aria-label="Hide Sidebar"
-            >
-              <X size={18} />
-            </button>
-          </div>
+    <aside
+      className={`sidebar-container ${isOpen ? 'open' : 'closed'}`}
+      aria-hidden={!isOpen}
+    >
+      <div className="sidebar-header">
+        <div className="sidebar-title-area">
+          <span className="sidebar-brand">WRITER</span>
+          <span className="sidebar-count">{documents.length}</span>
         </div>
+        <div className="sidebar-actions">
+          <button 
+            className="btn-icon" 
+            onClick={onCreateDoc} 
+            title="New Document (⌘⇧N)"
+            aria-label="New Document"
+          >
+            <Plus size={18} />
+          </button>
+          <button 
+            className="btn-icon" 
+            onClick={onClose} 
+            title="Hide Sidebar (⌘\)"
+            aria-label="Hide Sidebar"
+          >
+            <X size={18} />
+          </button>
+        </div>
+      </div>
 
         {/* Search input */}
         <div className="sidebar-search">
@@ -198,7 +182,6 @@ export default function Sidebar({
             onChange={handleFileUpload}
           />
         </div>
-      </aside>
-    </>
+    </aside>
   );
 }

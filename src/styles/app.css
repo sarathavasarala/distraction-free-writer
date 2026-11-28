@@ -97,9 +97,13 @@ html, body, #root {
 .electron .top-toolbar {
   -webkit-app-region: drag;
   padding-left: 88px;
+  transition:
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-left 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.electron .app-container.sidebar-docked .top-toolbar,
+.electron .app-container.sidebar-open .top-toolbar,
 .electron.fullscreen .top-toolbar,
 .electron.electron-fullscreen .top-toolbar {
   padding-left: 1.5rem;
@@ -618,72 +622,34 @@ html, body, #root {
   color: var(--pos-adv, #d97706);
 }
 
-/* Sidebar Drawer & Docked Mode */
+/* Sidebar (Docked & Collapsible) */
 .sidebar-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
+  position: relative;
+  flex: none;
   width: var(--sidebar-width);
   background-color: var(--bg-surface);
   border-right: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
-  z-index: 50;
-  transform: translateX(-100%);
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 0s linear 0.25s;
-  box-shadow: 4px 0 20px rgba(0, 0, 0, 0.05);
-}
-
-.sidebar-container.open {
-  transform: translateX(0);
-  visibility: visible;
-  pointer-events: auto;
-  transition:
-    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 0s;
-}
-
-.sidebar-container.pinned {
-  position: relative;
-  top: auto;
-  left: auto;
-  bottom: auto;
-  flex: none;
-  width: var(--sidebar-width);
   z-index: 20;
-  transform: none;
-  box-shadow: none;
   transition:
     margin-left 0.25s cubic-bezier(0.16, 1, 0.3, 1),
     visibility 0s linear 0.25s;
 }
 
-.sidebar-container.pinned.closed {
+.sidebar-container.closed {
   margin-left: calc(-1 * var(--sidebar-width));
   visibility: hidden;
   pointer-events: none;
 }
 
-.sidebar-container.pinned.open {
+.sidebar-container.open {
   margin-left: 0;
   visibility: visible;
   pointer-events: auto;
   transition:
     margin-left 0.25s cubic-bezier(0.16, 1, 0.3, 1),
     visibility 0s;
-}
-
-.sidebar-scrim {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(2px);
-  z-index: 45;
 }
 
 .sidebar-header {
@@ -1354,14 +1320,14 @@ kbd {
 }
 
 @media (max-width: 1020px) {
-  .app-container.sidebar-docked .focus-scope-label,
-  .app-container.sidebar-docked .typewriter-toggle .btn-label {
+  .app-container.sidebar-open .focus-scope-label,
+  .app-container.sidebar-open .typewriter-toggle .btn-label {
     display: none;
   }
 }
 
 @media (max-width: 700px) {
-  .sidebar-container.pinned {
+  .sidebar-container {
     position: absolute;
     top: 0;
     left: 0;
@@ -1374,12 +1340,12 @@ kbd {
       visibility 0s linear 0.25s;
   }
 
-  .sidebar-container.pinned.closed {
+  .sidebar-container.closed {
     margin-left: 0;
     transform: translateX(-100%);
   }
 
-  .sidebar-container.pinned.open {
+  .sidebar-container.open {
     transform: translateX(0);
     transition:
       transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),

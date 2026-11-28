@@ -35,9 +35,7 @@ export default function App() {
   const [activeDocId, setActiveDocId] = useState(loadActiveDocId);
   const [settings, setSettings] = useState(loadSettings);
 
-  const [sidebarOpen, setSidebarOpen] = useState(() =>
-    Boolean(settings.sidebarPinned && settings.sidebarOpen)
-  );
+  const [sidebarOpen, setSidebarOpen] = useState(() => Boolean(settings.sidebarOpen));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [syntaxOpen, setSyntaxOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -78,18 +76,6 @@ export default function App() {
   const handleToggleSidebar = useCallback(() => {
     setSidebarVisible(!sidebarOpen);
   }, [sidebarOpen, setSidebarVisible]);
-
-  const handleToggleSidebarPin = useCallback(() => {
-    setSettings((current) => {
-      const nextPinned = !current.sidebarPinned;
-      return {
-        ...current,
-        sidebarPinned: nextPinned,
-        sidebarOpen: nextPinned ? true : current.sidebarOpen,
-      };
-    });
-    setSidebarOpen(true);
-  }, []);
 
   // Keep activeDocId pointed at an existing document
   useEffect(() => {
@@ -251,10 +237,7 @@ export default function App() {
   // Import document
   const handleImportDoc = useCallback(({ title, content }) => {
     prependNewDoc(title || 'Imported Document', content || '');
-    if (!settings.sidebarPinned) {
-      setSidebarVisible(false);
-    }
-  }, [prependNewDoc, settings.sidebarPinned, setSidebarVisible]);
+  }, [prependNewDoc]);
 
   // Sync fullscreen state with native browser/OS fullscreen events
   useEffect(() => {
@@ -319,12 +302,11 @@ export default function App() {
         handleCreateDoc();
       }
 
-      // Esc : Close overlays or restore the writing controls
+      // Esc : Close modals or restore the writing controls
       if (e.key === 'Escape') {
         if (settingsOpen) setSettingsOpen(false);
         if (syntaxOpen) setSyntaxOpen(false);
         if (historyOpen) setHistoryOpen(false);
-        if (sidebarOpen && !settings.sidebarPinned) setSidebarVisible(false);
         setIsChromeVisible(true);
       }
     };
@@ -333,35 +315,24 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
     settings.focusMode,
-    settings.sidebarPinned,
     settingsOpen,
     syntaxOpen,
     historyOpen,
-    sidebarOpen,
-    setSidebarVisible,
     handleToggleSidebar,
     handleCreateDoc,
   ]);
 
   const isChromeHidden = !settings.pinChrome && !isChromeVisible;
-  const isSidebarDocked = Boolean(settings.sidebarPinned && sidebarOpen);
 
   return (
-    <div className={`app-container ${isSidebarDocked ? 'sidebar-docked' : ''}`}>
+    <div className={`app-container ${sidebarOpen ? 'sidebar-open' : ''}`}>
       {/* Collapsible Documents Sidebar */}
       <Sidebar
         isOpen={sidebarOpen}
-        isPinned={Boolean(settings.sidebarPinned)}
-        onTogglePin={handleToggleSidebarPin}
         onClose={() => setSidebarVisible(false)}
         documents={documents}
         activeDocId={activeDoc.id}
-        onSelectDoc={(id) => {
-          setActiveDocId(id);
-          if (!settings.sidebarPinned) {
-            setSidebarVisible(false);
-          }
-        }}
+        onSelectDoc={(id) => setActiveDocId(id)}
         onCreateDoc={handleCreateDoc}
         onDeleteDoc={handleDeleteDoc}
         onImportDoc={handleImportDoc}
@@ -382,7 +353,6 @@ export default function App() {
           document={activeDoc}
           onUpdateTitle={handleUpdateTitle}
           sidebarOpen={sidebarOpen}
-          isSidebarDocked={isSidebarDocked}
           onToggleSidebar={handleToggleSidebar}
           settings={settings}
           onUpdateSettings={setSettings}
