@@ -92,7 +92,7 @@ export default function HeaderToolbar({
       {/* Left side: Sidebar toggle and Document title */}
       <div className="toolbar-section toolbar-left">
         <button
-          className={`btn-icon ${sidebarOpen ? 'active' : ''}`}
+          className={`btn-icon sidebar-toggle-btn ${sidebarOpen ? 'active' : ''}`}
           onClick={onToggleSidebar}
           title="Toggle Documents (⌘\)"
           aria-label="Toggle Documents"
